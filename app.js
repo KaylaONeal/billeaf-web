@@ -7,13 +7,15 @@ import {
   exportCSV,
   formatMoney,
   importCSV,
-  nextRenewalISO
+  localTodayISO,
+  nextRenewalISO,
+  sanitizeHttpUrl
 } from "./ledger_engine.mjs";
 
 const STORAGE_KEY = "billeaf.web.ledger.v1";
 
 function defaultSamples() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localTodayISO();
   return [
     { id: "s1", name: "ChatGPT Plus", category: "software", amount: 20.00, currency: "USD", cycle: "monthly", nextRenewalDate: addDaysISO(today, 2), isActive: true, cancelURL: "https://help.openai.com/en/articles/7232927-how-do-i-cancel-my-chatgpt-plus-subscription", notes: "" },
     { id: "s2", name: "Netflix", category: "streaming", amount: 15.49, currency: "USD", cycle: "monthly", nextRenewalDate: addDaysISO(today, 4), isActive: true, cancelURL: "https://help.netflix.com/en/node/407", notes: "" },
@@ -101,7 +103,7 @@ function renderDonutChart(summary) {
 }
 
 function render() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localTodayISO();
   const summary = computeBurnSummary(items, displayCurrency, today);
 
   el("monthlyTotal").textContent = formatMoney(summary.monthlyTotal, displayCurrency);
@@ -128,11 +130,12 @@ function render() {
       convertCurrency(item.amount, item.currency, displayCurrency) *
       (item.cycle === "yearly" ? 1 / 12 : item.cycle === "quarterly" ? 1 / 3 : item.cycle === "weekly" ? 52 / 12 : 1);
 
+    const safeCancelUrl = sanitizeHttpUrl(item.cancelURL);
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>
         <strong>${escapeHTML(item.name)}</strong>
-        ${item.cancelURL ? `<div style="font-size:0.75rem;"><a href="${escapeHTML(item.cancelURL)}" target="_blank" rel="noopener" style="color:var(--accent);">Cancel guide</a></div>` : ""}
+        ${safeCancelUrl ? `<div style="font-size:0.75rem;"><a href="${escapeHTML(safeCancelUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">Cancel guide</a></div>` : ""}
       </td>
       <td>${escapeHTML(formatMoney(item.amount, item.currency))} / ${escapeHTML(item.cycle)}</td>
       <td>${escapeHTML(formatMoney(monthlyEq, displayCurrency))}/mo</td>
@@ -165,7 +168,7 @@ function downloadBlob(filename, content, mime) {
 }
 
 function init() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localTodayISO();
   el("subDate").value = addDaysISO(today, 14);
 
   const chipHost = el("presetChips");

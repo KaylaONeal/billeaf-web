@@ -208,6 +208,25 @@ export function parseCSVRows(text) {
   return rows;
 }
 
+export function localTodayISO(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function sanitizeHttpUrl(raw) {
+  const trimmed = String(raw ?? "").trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.href;
+    }
+  } catch {}
+  return "";
+}
+
 export function importCSV(text) {
   const rows = parseCSVRows(text);
   if (!rows.length) throw new Error("Empty CSV input");
@@ -241,10 +260,10 @@ export function importCSV(text) {
       amount,
       currency: CURRENCIES[cur] ? cur : "USD",
       cycle: CYCLES[cyc] ? cyc : "monthly",
-      nextRenewalDate: /^\d{4}-\d{2}-\d{2}$/.test(get("next_renewal")) ? get("next_renewal") : new Date().toISOString().slice(0, 10),
+      nextRenewalDate: /^\d{4}-\d{2}-\d{2}$/.test(get("next_renewal")) ? get("next_renewal") : localTodayISO(),
       remindDaysBefore: Number(get("remind_days_before")) || 3,
       isActive: activeRaw ? activeRaw !== "false" && activeRaw !== "0" : true,
-      cancelURL: get("cancel_url") || "",
+      cancelURL: sanitizeHttpUrl(get("cancel_url")),
       notes: get("notes") || ""
     });
   }
